@@ -1,0 +1,2067 @@
+<template>
+  <div class="cv-app">
+    <!-- Navigation -->
+    <nav class="app-nav">
+      <h1>✨ CV Builder Pro</h1>
+      <div class="nav-actions">
+        <button @click="resetForm" class="nav-btn">🔄 Réinitialiser</button>
+        <button @click="toggleTheme" class="nav-btn">
+          {{ darkMode ? '☀️ Mode clair' : '🌙 Mode sombre' }}
+        </button>
+      </div>
+    </nav>
+
+    <div class="app-container">
+      <!-- Formulaire -->
+      <div class="form-section">
+        <div class="form-tabs">
+          <button 
+            v-for="tab in tabs" 
+            :key="tab.id" 
+            @click="activeTab = tab.id"
+            :class="{ 'active-tab': activeTab === tab.id }"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <form @submit.prevent="submitCV" class="cv-form">
+          <!-- Informations Personnelles -->
+          <div v-show="activeTab === 'personal'" class="form-page">
+            <h2>👤 Informations Personnelles</h2>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="name">Nom complet*</label>
+                <input id="name" v-model="cvData.name" required placeholder="Prénom Nom" />
+              </div>
+              <div class="form-group">
+                <label for="title">Titre professionnel</label>
+                <input id="title" v-model="cvData.title" placeholder="Développeur Full Stack" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="email">Email*</label>
+                <input id="email" type="email" v-model="cvData.email" required placeholder="exemple@email.com" />
+              </div>
+              <div class="form-group">
+                <label for="phone">Téléphone</label>
+                <input id="phone" v-model="cvData.phone" placeholder="+33 6 12 34 56 78" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="address">Adresse</label>
+                <input id="address" v-model="cvData.address" placeholder="123 Rue de Paris, 75000" />
+              </div>
+              <div class="form-group">
+                <label for="linkedin">LinkedIn</label>
+                <input id="linkedin" v-model="cvData.linkedin" placeholder="linkedin.com/in/votrenom" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="summary">Profil professionnel (résumé)</label>
+              <textarea id="summary" v-model="cvData.summary" rows="4" 
+                placeholder="Décrivez brièvement votre parcours, vos compétences et vos objectifs professionnels..."></textarea>
+            </div>
+          </div>
+
+          <!-- Expérience Professionnelle -->
+          <div v-show="activeTab === 'experience'" class="form-page">
+            <h2>💼 Expérience Professionnelle</h2>
+            
+            <div v-for="(exp, index) in cvData.experience" :key="index" class="experience-item">
+              <div class="form-row">
+                <div class="form-group">
+                  <label :for="'jobTitle'+index">Poste*</label>
+                  <input :id="'jobTitle'+index" v-model="exp.jobTitle" required placeholder="Développeur Front-End" />
+                </div>
+                <div class="form-group">
+                  <label :for="'company'+index">Entreprise*</label>
+                  <input :id="'company'+index" v-model="exp.company" required placeholder="Nom de l'entreprise" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label :for="'startDate'+index">Date de début*</label>
+                  <input :id="'startDate'+index" type="month" v-model="exp.startDate" required />
+                </div>
+                <div class="form-group">
+                  <label :for="'endDate'+index">Date de fin</label>
+                  <input :id="'endDate'+index" type="month" v-model="exp.endDate" />
+                  <label class="checkbox-label">
+                    <input type="checkbox" v-model="exp.current" @change="toggleCurrentJob(index)" />
+                    Poste actuel
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label :for="'description'+index">Description*</label>
+                <textarea :id="'description'+index" v-model="exp.description" rows="3" required
+                  placeholder="Décrivez vos responsabilités et réalisations (utilisez des verbes d'action)"></textarea>
+              </div>
+
+              <button type="button" @click="removeExperience(index)" class="remove-btn">🗑 Supprimer</button>
+            </div>
+
+            <button type="button" @click="addExperience" class="add-btn">➕ Ajouter une expérience</button>
+          </div>
+
+          <!-- Formation -->
+          <div v-show="activeTab === 'education'" class="form-page">
+            <h2>🎓 Formation</h2>
+            
+            <div v-for="(edu, index) in cvData.education" :key="index" class="education-item">
+              <div class="form-row">
+                <div class="form-group">
+                  <label :for="'degree'+index">Diplôme*</label>
+                  <input :id="'degree'+index" v-model="edu.degree" required placeholder="Master en Informatique" />
+                </div>
+                <div class="form-group">
+                  <label :for="'institution'+index">Établissement*</label>
+                  <input :id="'institution'+index" v-model="edu.institution" required placeholder="Université Paris-Saclay" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label :for="'eduStartDate'+index">Date de début*</label>
+                  <input :id="'eduStartDate'+index" type="month" v-model="edu.startDate" required />
+                </div>
+                <div class="form-group">
+                  <label :for="'eduEndDate'+index">Date de fin*</label>
+                  <input :id="'eduEndDate'+index" type="month" v-model="edu.endDate" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label :for="'eduDescription'+index">Description</label>
+                <textarea :id="'eduDescription'+index" v-model="edu.description" rows="2"
+                  placeholder="Mentionnez des projets, spécialisations ou distinctions"></textarea>
+              </div>
+
+              <button type="button" @click="removeEducation(index)" class="remove-btn">🗑 Supprimer</button>
+            </div>
+
+            <button type="button" @click="addEducation" class="add-btn">➕ Ajouter une formation</button>
+          </div>
+
+          <!-- Compétences -->
+          <div v-show="activeTab === 'skills'" class="form-page">
+            <h2>🛠 Compétences</h2>
+            
+            <div class="form-group">
+              <label>Compétences techniques (séparées par des virgules)</label>
+              <input v-model="technicalSkillsInput" placeholder="JavaScript, React, Node.js, Python" />
+              <div class="tags-container">
+                <span v-for="(skill, index) in cvData.skills.technical" :key="'tech-'+index" class="skill-tag">
+                  {{ skill }}
+                  <span @click="removeSkill('technical', index)" class="remove-tag">×</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Compétences professionnelles (soft skills)</label>
+              <input v-model="softSkillsInput" @keyup.enter="addSoftSkill" 
+                placeholder="Communication, Leadership, Travail d'équipe" />
+              <div class="tags-container">
+                <span v-for="(skill, index) in cvData.skills.soft" :key="'soft-'+index" class="skill-tag soft">
+                  {{ skill }}
+                  <span @click="removeSkill('soft', index)" class="remove-tag">×</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Langues</label>
+              <div v-for="(lang, index) in cvData.languages" :key="'lang-'+index" class="language-item">
+                <select v-model="lang.language" class="lang-select">
+                  <option value="">Sélectionnez une langue</option>
+                  <option v-for="(option, optIndex) in languageOptions" :key="optIndex" :value="option">
+                    {{ option }}
+                  </option>
+                </select>
+                <select v-model="lang.proficiency" class="proficiency-select">
+                  <option value="">Niveau</option>
+                  <option v-for="(level, levelIndex) in proficiencyLevels" :key="levelIndex" :value="level">
+                    {{ level }}
+                  </option>
+                </select>
+                <button type="button" @click="removeLanguage(index)" class="remove-btn small">🗑</button>
+              </div>
+              <button type="button" @click="addLanguage" class="add-btn small">➕ Ajouter une langue</button>
+            </div>
+          </div>
+
+          <!-- Autres sections -->
+          <div v-show="activeTab === 'others'" class="form-page">
+            <h2>📌 Autres Informations</h2>
+            
+            <div class="form-group">
+              <label>Certifications</label>
+              <div v-for="(cert, index) in cvData.certifications" :key="'cert-'+index" class="certification-item">
+                <input v-model="cert.name" placeholder="Nom de la certification" />
+                <input v-model="cert.issuer" placeholder="Organisme certificateur" />
+                <input v-model="cert.date" type="month" placeholder="Date d'obtention" />
+                <button type="button" @click="removeCertification(index)" class="remove-btn small">🗑</button>
+              </div>
+              <button type="button" @click="addCertification" class="add-btn small">➕ Ajouter une certification</button>
+            </div>
+
+            <div class="form-group">
+              <label>Projets personnels</label>
+              <div v-for="(project, index) in cvData.projects" :key="'proj-'+index" class="project-item">
+                <input v-model="project.name" placeholder="Nom du projet" />
+                <textarea v-model="project.description" rows="2" placeholder="Description du projet"></textarea>
+                <button type="button" @click="removeProject(index)" class="remove-btn small">🗑</button>
+              </div>
+              <button type="button" @click="addProject" class="add-btn small">➕ Ajouter un projet</button>
+            </div>
+
+            <div class="form-group">
+              <label for="hobbies">Centres d'intérêt</label>
+              <input id="hobbies" v-model="hobbiesInput" placeholder="Voyages, Photographie, Lecture..." />
+              <div class="tags-container">
+                <span v-for="(hobby, index) in cvData.hobbies" :key="'hobby-'+index" class="skill-tag hobby">
+                  {{ hobby }}
+                  <span @click="removeHobby(index)" class="remove-tag">×</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button v-if="activeTab !== 'personal'" type="button" @click="prevTab" class="nav-btn">← Précédent</button>
+            <button v-if="activeTab !== 'others'" type="button" @click="nextTab" class="nav-btn">Suivant →</button>
+            <button v-if="activeTab === 'others'" type="submit" class="submit-btn">✅ Générer le CV</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Aperçu -->
+      <div class="preview-section">
+        <div class="preview-actions">
+          <h2>📄 Aperçu du CV</h2>
+          <div>
+            <select v-model="selectedTemplate" class="template-select">
+              <option value="ats">Format ATS</option>
+              <option value="modern">Moderne</option>
+              <option value="creative">Créatif</option>
+            </select>
+            <button @click="generatePDF" class="pdf-btn">⬇ Télécharger PDF</button>
+          </div>
+        </div>
+
+        <div class="cv-preview" :class="{ 'dark-preview': darkMode }">
+          <!-- Format ATS -->
+          <div v-if="selectedTemplate === 'ats'" class="ats-template">
+            <header class="cv-header">
+              <h1>{{ cvData.name }}</h1>
+              <h2 v-if="cvData.title">{{ cvData.title }}</h2>
+              <div class="contact-info">
+                <div v-if="cvData.email">📧 {{ cvData.email }}</div>
+                <div v-if="cvData.phone">📱 {{ cvData.phone }}</div>
+                <div v-if="cvData.address">📍 {{ cvData.address }}</div>
+                <div v-if="cvData.linkedin">🔗 {{ cvData.linkedin }}</div>
+              </div>
+            </header>
+
+            <section v-if="cvData.summary" class="cv-section">
+              <h3>PROFIL PROFESSIONNEL</h3>
+              <p>{{ cvData.summary }}</p>
+            </section>
+
+            <section v-if="cvData.experience.length > 0" class="cv-section">
+              <h3>EXPÉRIENCE PROFESSIONNELLE</h3>
+              <div v-for="(exp, index) in cvData.experience" :key="'preview-exp-'+index" class="experience-item">
+                <div class="exp-header">
+                  <strong>{{ exp.jobTitle }}</strong> - {{ exp.company }}
+                  <div class="exp-date">
+                    {{ formatDate(exp.startDate) }} - {{ exp.current ? 'Présent' : formatDate(exp.endDate) }}
+                  </div>
+                </div>
+                <p class="exp-description">{{ exp.description }}</p>
+              </div>
+            </section>
+
+            <section v-if="cvData.education.length > 0" class="cv-section">
+              <h3>FORMATION</h3>
+              <div v-for="(edu, index) in cvData.education" :key="'preview-edu-'+index" class="education-item">
+                <div class="edu-header">
+                  <strong>{{ edu.degree }}</strong> - {{ edu.institution }}
+                  <div class="edu-date">
+                    {{ formatDate(edu.startDate) }} - {{ formatDate(edu.endDate) }}
+                  </div>
+                </div>
+                <p v-if="edu.description" class="edu-description">{{ edu.description }}</p>
+              </div>
+            </section>
+
+            <section v-if="cvData.skills.technical.length > 0" class="cv-section">
+              <h3>COMPÉTENCES TECHNIQUES</h3>
+              <div class="skills-list">
+                <span v-for="(skill, index) in cvData.skills.technical" :key="'preview-tech-'+index" class="skill-item">
+                  {{ skill }}
+                </span>
+              </div>
+            </section>
+
+            <section v-if="cvData.skills.soft.length > 0" class="cv-section">
+              <h3>COMPÉTENCES PROFESSIONNELLES</h3>
+              <div class="skills-list">
+                <span v-for="(skill, index) in cvData.skills.soft" :key="'preview-soft-'+index" class="skill-item soft">
+                  {{ skill }}
+                </span>
+              </div>
+            </section>
+
+            <section v-if="cvData.languages.length > 0" class="cv-section">
+              <h3>LANGUES</h3>
+              <ul>
+                <li v-for="(lang, index) in cvData.languages" :key="'preview-lang-'+index">
+                  {{ lang.language }} - {{ lang.proficiency }}
+                </li>
+              </ul>
+            </section>
+
+            <section v-if="cvData.certifications.length > 0" class="cv-section">
+              <h3>CERTIFICATIONS</h3>
+              <ul>
+                <li v-for="(cert, index) in cvData.certifications" :key="'preview-cert-'+index">
+                  <strong>{{ cert.name }}</strong> - {{ cert.issuer }} ({{ cert.date }})
+                </li>
+              </ul>
+            </section>
+
+            <section v-if="cvData.projects.length > 0" class="cv-section">
+              <h3>PROJETS PERSONNELS</h3>
+              <div v-for="(project, index) in cvData.projects" :key="'preview-proj-'+index" class="project-item">
+                <strong>{{ project.name }}</strong>
+                <p>{{ project.description }}</p>
+              </div>
+            </section>
+
+            <section v-if="cvData.hobbies.length > 0" class="cv-section">
+              <h3>CENTRES D'INTÉRÊT</h3>
+              <div class="hobbies-list">
+                <span v-for="(hobby, index) in cvData.hobbies" :key="'preview-hobby-'+index" class="hobby-item">
+                  {{ hobby }}
+                </span>
+              </div>
+            </section>
+          </div>
+
+          <!-- Format Moderne -->
+          <div v-if="selectedTemplate === 'modern'" class="modern-template">
+            <div class="modern-header">
+              <div>
+                <h1>{{ cvData.name }}</h1>
+                <h2 v-if="cvData.title">{{ cvData.title }}</h2>
+              </div>
+              <div class="modern-contact">
+                <div v-if="cvData.email">📧 {{ cvData.email }}</div>
+                <div v-if="cvData.phone">📱 {{ cvData.phone }}</div>
+                <div v-if="cvData.address">📍 {{ cvData.address }}</div>
+                <div v-if="cvData.linkedin">🔗 {{ cvData.linkedin }}</div>
+              </div>
+            </div>
+            
+            <section v-if="cvData.summary" class="modern-section">
+              <h3>PROFIL</h3>
+              <p>{{ cvData.summary }}</p>
+            </section>
+            
+            <div class="modern-columns">
+              <div class="modern-main">
+                <section v-if="cvData.experience.length > 0" class="modern-section">
+                  <h3>EXPÉRIENCE</h3>
+                  <div v-for="(exp, index) in cvData.experience" :key="'modern-exp-'+index" class="modern-item">
+                    <div class="modern-item-header">
+                      <strong>{{ exp.jobTitle }}</strong>
+                      <span class="modern-item-date">
+                        {{ formatDate(exp.startDate) }} - {{ exp.current ? 'Présent' : formatDate(exp.endDate) }}
+                      </span>
+                    </div>
+                    <div class="modern-item-subheader">{{ exp.company }}</div>
+                    <p class="modern-item-description">{{ exp.description }}</p>
+                  </div>
+                </section>
+                
+                <section v-if="cvData.education.length > 0" class="modern-section">
+                  <h3>FORMATION</h3>
+                  <div v-for="(edu, index) in cvData.education" :key="'modern-edu-'+index" class="modern-item">
+                    <div class="modern-item-header">
+                      <strong>{{ edu.degree }}</strong>
+                      <span class="modern-item-date">
+                        {{ formatDate(edu.startDate) }} - {{ formatDate(edu.endDate) }}
+                      </span>
+                    </div>
+                    <div class="modern-item-subheader">{{ edu.institution }}</div>
+                    <p v-if="edu.description" class="modern-item-description">{{ edu.description }}</p>
+                  </div>
+                </section>
+              </div>
+              
+              <div class="modern-sidebar">
+                <section v-if="cvData.skills.technical.length > 0" class="modern-section">
+                  <h3>COMPÉTENCES TECHNIQUES</h3>
+                  <ul class="modern-skills">
+                    <li v-for="(skill, index) in cvData.skills.technical" :key="'modern-tech-'+index">
+                      {{ skill }}
+                    </li>
+                  </ul>
+                </section>
+                
+                <section v-if="cvData.skills.soft.length > 0" class="modern-section">
+                  <h3>SOFT SKILLS</h3>
+                  <ul class="modern-skills soft">
+                    <li v-for="(skill, index) in cvData.skills.soft" :key="'modern-soft-'+index">
+                      {{ skill }}
+                    </li>
+                  </ul>
+                </section>
+                
+                <section v-if="cvData.languages.length > 0" class="modern-section">
+                  <h3>LANGUES</h3>
+                  <ul class="modern-languages">
+                    <li v-for="(lang, index) in cvData.languages" :key="'modern-lang-'+index">
+                      <span class="modern-language">{{ lang.language }}</span>
+                      <span class="modern-proficiency">{{ lang.proficiency }}</span>
+                    </li>
+                  </ul>
+                </section>
+                
+                <section v-if="cvData.hobbies.length > 0" class="modern-section">
+                  <h3>CENTRES D'INTÉRÊT</h3>
+                  <ul class="modern-hobbies">
+                    <li v-for="(hobby, index) in cvData.hobbies" :key="'modern-hobby-'+index">
+                      {{ hobby }}
+                    </li>
+                  </ul>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <!-- Format Créatif -->
+          <div v-if="selectedTemplate === 'creative'" class="creative-template">
+            <div class="creative-header">
+              <div class="creative-name">
+                <h1>{{ cvData.name }}</h1>
+                <h2 v-if="cvData.title">{{ cvData.title }}</h2>
+              </div>
+              <div class="creative-contact">
+                <div v-if="cvData.email"><span>📧</span> {{ cvData.email }}</div>
+                <div v-if="cvData.phone"><span>📱</span> {{ cvData.phone }}</div>
+                <div v-if="cvData.address"><span>📍</span> {{ cvData.address }}</div>
+                <div v-if="cvData.linkedin"><span>🔗</span> {{ cvData.linkedin }}</div>
+              </div>
+            </div>
+            
+            <div class="creative-content">
+              <div class="creative-main">
+                <section v-if="cvData.summary" class="creative-section">
+                  <h3><span>❖</span> PROFIL</h3>
+                  <p>{{ cvData.summary }}</p>
+                </section>
+                
+                <section v-if="cvData.experience.length > 0" class="creative-section">
+                  <h3><span>❖</span> EXPÉRIENCE</h3>
+                  <div v-for="(exp, index) in cvData.experience" :key="'creative-exp-'+index" class="creative-item">
+                    <div class="creative-item-header">
+                      <div>
+                        <strong>{{ exp.jobTitle }}</strong>
+                        <em>{{ exp.company }}</em>
+                      </div>
+                      <span class="creative-item-date">
+                        {{ formatDate(exp.startDate) }} - {{ exp.current ? 'Présent' : formatDate(exp.endDate) }}
+                      </span>
+                    </div>
+                    <p class="creative-item-description">{{ exp.description }}</p>
+                  </div>
+                </section>
+                
+                <section v-if="cvData.education.length > 0" class="creative-section">
+                  <h3><span>❖</span> FORMATION</h3>
+                  <div v-for="(edu, index) in cvData.education" :key="'creative-edu-'+index" class="creative-item">
+                    <div class="creative-item-header">
+                      <div>
+                        <strong>{{ edu.degree }}</strong>
+                        <em>{{ edu.institution }}</em>
+                      </div>
+                      <span class="creative-item-date">
+                        {{ formatDate(edu.startDate) }} - {{ formatDate(edu.endDate) }}
+                      </span>
+                    </div>
+                    <p v-if="edu.description" class="creative-item-description">{{ edu.description }}</p>
+                  </div>
+                </section>
+              </div>
+              
+              <div class="creative-sidebar">
+                <section v-if="cvData.skills.technical.length > 0" class="creative-section">
+                  <h3><span>❖</span> COMPÉTENCES</h3>
+                  <div class="creative-skills">
+                    <div v-for="(skill, index) in cvData.skills.technical" :key="'creative-tech-'+index" class="creative-skill">
+                      {{ skill }}
+                    </div>
+                  </div>
+                </section>
+                
+                <section v-if="cvData.skills.soft.length > 0" class="creative-section">
+                  <h3><span>❖</span> SOFT SKILLS</h3>
+                  <div class="creative-skills soft">
+                    <div v-for="(skill, index) in cvData.skills.soft" :key="'creative-soft-'+index" class="creative-skill">
+                      {{ skill }}
+                    </div>
+                  </div>
+                </section>
+                
+                <section v-if="cvData.languages.length > 0" class="creative-section">
+                  <h3><span>❖</span> LANGUES</h3>
+                  <div class="creative-languages">
+                    <div v-for="(lang, index) in cvData.languages" :key="'creative-lang-'+index" class="creative-language">
+                      <span>{{ lang.language }}</span>
+                      <div class="creative-proficiency">
+                        <div v-for="i in 5" :key="i" 
+                             :class="{ 'filled': i <= getProficiencyLevel(lang.proficiency) }"></div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+                
+                <section v-if="cvData.hobbies.length > 0" class="creative-section">
+                  <h3><span>❖</span> CENTRES D'INTÉRÊT</h3>
+                  <div class="creative-hobbies">
+                    <div v-for="(hobby, index) in cvData.hobbies" :key="'creative-hobby-'+index" class="creative-hobby">
+                      {{ hobby }}
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { jsPDF } from 'jspdf';
+import 'jspdf-autotable';
+
+export default {
+  data() {
+    return {
+      activeTab: 'personal',
+      tabs: [
+        { id: 'personal', label: 'Informations' },
+        { id: 'experience', label: 'Expérience' },
+        { id: 'education', label: 'Formation' },
+        { id: 'skills', label: 'Compétences' },
+        { id: 'others', label: 'Autres' }
+      ],
+      cvData: {
+        name: '',
+        title: '',
+        email: '',
+        phone: '',
+        address: '',
+        linkedin: '',
+        summary: '',
+        experience: [],
+        education: [],
+        skills: {
+          technical: [],
+          soft: []
+        },
+        languages: [],
+        certifications: [],
+        projects: [],
+        hobbies: []
+      },
+      technicalSkillsInput: '',
+      softSkillsInput: '',
+      hobbiesInput: '',
+      showPreview: false,
+      selectedTemplate: 'ats',
+      darkMode: false,
+      languageOptions: ['Français', 'Anglais', 'Espagnol', 'Allemand', 'Italien', 'Chinois', 'Arabe', 'Portugais', 'Russe', 'Japonais'],
+      proficiencyLevels: ['Débutant', 'Intermédiaire', 'Avancé', 'Courant', 'Bilingue', 'Natif']
+    };
+  },
+  watch: {
+    technicalSkillsInput(newVal) {
+      if (newVal.endsWith(',')) {
+        this.addTechnicalSkill();
+      }
+    },
+    softSkillsInput(newVal) {
+      if (newVal.endsWith(',')) {
+        this.addSoftSkill();
+      }
+    },
+    hobbiesInput(newVal) {
+      if (newVal.endsWith(',')) {
+        this.addHobby();
+      }
+    }
+  },
+  methods: {
+    addTechnicalSkill() {
+      const skills = this.technicalSkillsInput.split(',')
+        .map(skill => skill.trim())
+        .filter(skill => skill.length > 0);
+      
+      if (skills.length > 0) {
+        this.cvData.skills.technical = [...new Set([...this.cvData.skills.technical, ...skills])];
+        this.technicalSkillsInput = '';
+      }
+    },
+    addSoftSkill() {
+      const skills = this.softSkillsInput.split(',')
+        .map(skill => skill.trim())
+        .filter(skill => skill.length > 0);
+      
+      if (skills.length > 0) {
+        this.cvData.skills.soft = [...new Set([...this.cvData.skills.soft, ...skills])];
+        this.softSkillsInput = '';
+      }
+    },
+    addHobby() {
+      const hobbies = this.hobbiesInput.split(',')
+        .map(hobby => hobby.trim())
+        .filter(hobby => hobby.length > 0);
+      
+      if (hobbies.length > 0) {
+        this.cvData.hobbies = [...new Set([...this.cvData.hobbies, ...hobbies])];
+        this.hobbiesInput = '';
+      }
+    },
+    removeSkill(type, index) {
+      this.cvData.skills[type].splice(index, 1);
+    },
+    removeHobby(index) {
+      this.cvData.hobbies.splice(index, 1);
+    },
+    addExperience() {
+      this.cvData.experience.push({
+        jobTitle: '',
+        company: '',
+        startDate: '',
+        endDate: '',
+        current: false,
+        description: ''
+      });
+    },
+    removeExperience(index) {
+      this.cvData.experience.splice(index, 1);
+    },
+    toggleCurrentJob(index) {
+      if (this.cvData.experience[index].current) {
+        this.cvData.experience[index].endDate = '';
+      }
+    },
+    addEducation() {
+      this.cvData.education.push({
+        degree: '',
+        institution: '',
+        startDate: '',
+        endDate: '',
+        description: ''
+      });
+    },
+    removeEducation(index) {
+      this.cvData.education.splice(index, 1);
+    },
+    addLanguage() {
+      this.cvData.languages.push({
+        language: '',
+        proficiency: ''
+      });
+    },
+    removeLanguage(index) {
+      this.cvData.languages.splice(index, 1);
+    },
+    addCertification() {
+      this.cvData.certifications.push({
+        name: '',
+        issuer: '',
+        date: ''
+      });
+    },
+    removeCertification(index) {
+      this.cvData.certifications.splice(index, 1);
+    },
+    addProject() {
+      this.cvData.projects.push({
+        name: '',
+        description: ''
+      });
+    },
+    removeProject(index) {
+      this.cvData.projects.splice(index, 1);
+    },
+    nextTab() {
+      const currentIndex = this.tabs.findIndex(tab => tab.id === this.activeTab);
+      if (currentIndex < this.tabs.length - 1) {
+        this.activeTab = this.tabs[currentIndex + 1].id;
+      }
+    },
+    prevTab() {
+      const currentIndex = this.tabs.findIndex(tab => tab.id === this.activeTab);
+      if (currentIndex > 0) {
+        this.activeTab = this.tabs[currentIndex - 1].id;
+      }
+    },
+    submitCV() {
+      if (this.technicalSkillsInput) this.addTechnicalSkill();
+      if (this.softSkillsInput) this.addSoftSkill();
+      if (this.hobbiesInput) this.addHobby();
+      
+      this.showPreview = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    formatDate(dateString) {
+      if (!dateString) return '';
+      const date = new Date(dateString);
+      return date.toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
+    },
+    getProficiencyLevel(proficiency) {
+      const levels = {
+        'Débutant': 1,
+        'Intermédiaire': 2,
+        'Avancé': 3,
+        'Courant': 4,
+        'Bilingue': 5,
+        'Natif': 5
+      };
+      return levels[proficiency] || 0;
+    },
+    async generatePDF() {
+      try {
+        const doc = new jsPDF();
+        
+        // Définir les couleurs en fonction du template sélectionné
+        let primaryColor, secondaryColor, textColor, bgColor;
+        
+        if (this.selectedTemplate === 'ats') {
+          primaryColor = [66, 185, 131]; // Vert
+          secondaryColor = [44, 62, 80]; // Bleu foncé
+          textColor = this.darkMode ? [240, 240, 240] : [51, 51, 51];
+          bgColor = this.darkMode ? [45, 45, 45] : [255, 255, 255];
+        } else if (this.selectedTemplate === 'modern') {
+          primaryColor = [66, 135, 245]; // Bleu
+          secondaryColor = [44, 62, 80]; // Bleu foncé
+          textColor = this.darkMode ? [240, 240, 240] : [51, 51, 51];
+          bgColor = this.darkMode ? [45, 45, 45] : [255, 255, 255];
+        } else { // creative
+          primaryColor = [156, 39, 176]; // Violet
+          secondaryColor = [74, 20, 140]; // Violet foncé
+          textColor = this.darkMode ? [240, 240, 240] : [51, 51, 51];
+          bgColor = this.darkMode ? [45, 45, 45] : [255, 255, 255];
+        }
+        
+        // Définir la couleur de fond
+        doc.setFillColor(bgColor[0], bgColor[1], bgColor[2]);
+        doc.rect(0, 0, doc.internal.pageSize.getWidth(), doc.internal.pageSize.getHeight(), 'F');
+        
+        // En-tête
+        doc.setFontSize(20);
+        doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+        doc.setFont('helvetica', 'bold');
+        doc.text(this.cvData.name.toUpperCase(), 105, 20, { align: 'center' });
+        
+        if (this.cvData.title) {
+          doc.setFontSize(14);
+          doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+          doc.setFont('helvetica', 'normal');
+          doc.text(this.cvData.title, 105, 28, { align: 'center' });
+        }
+        
+        // Ligne de séparation
+        doc.setDrawColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+        doc.setLineWidth(0.5);
+        doc.line(20, 35, 190, 35);
+        
+        // Informations de contact
+        doc.setFontSize(10);
+        doc.setTextColor(100, 100, 100);
+        doc.setFont('helvetica', 'normal');
+        
+        const contactInfo = [];
+        if (this.cvData.email) contactInfo.push(`📧 ${this.cvData.email}`);
+        if (this.cvData.phone) contactInfo.push(`📱 ${this.cvData.phone}`);
+        if (this.cvData.address) contactInfo.push(`📍 ${this.cvData.address}`);
+        if (this.cvData.linkedin) contactInfo.push(`🔗 ${this.cvData.linkedin}`);
+        
+        doc.text(contactInfo.join(' | '), 105, 42, { align: 'center' });
+        
+        let yPosition = 50;
+        
+        // Profil professionnel
+        if (this.cvData.summary) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('PROFIL PROFESSIONNEL', 20, yPosition);
+          
+          doc.setFontSize(10);
+          doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+          doc.setFont('helvetica', 'normal');
+          const splitSummary = doc.splitTextToSize(this.cvData.summary, 170);
+          doc.text(splitSummary, 20, yPosition + 7);
+          
+          yPosition += 7 + (splitSummary.length * 5) + 5;
+        }
+        
+        // Expérience professionnelle
+        if (this.cvData.experience.length > 0) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('EXPÉRIENCE PROFESSIONNELLE', 20, yPosition);
+          yPosition += 7;
+          
+          this.cvData.experience.forEach(exp => {
+            doc.setFontSize(10);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            doc.setFont('helvetica', 'bold');
+            
+            if (this.selectedTemplate === 'modern' || this.selectedTemplate === 'creative') {
+              // Style moderne/créatif avec dates alignées à droite
+              const jobText = `${exp.jobTitle}`;
+              const companyText = exp.company;
+              const dateText = `${this.formatDate(exp.startDate)} - ${exp.current ? 'Présent' : this.formatDate(exp.endDate)}`;
+              
+              doc.text(jobText, 20, yPosition);
+              doc.setFont('helvetica', 'italic');
+              doc.text(companyText, 20, yPosition + 5);
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(100, 100, 100);
+              doc.text(dateText, 170, yPosition, { align: 'right' });
+              
+              yPosition += 10;
+            } else {
+              // Style ATS standard
+              doc.text(`${exp.jobTitle} - ${exp.company}`, 20, yPosition);
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(100, 100, 100);
+              const dateText = `${this.formatDate(exp.startDate)} - ${exp.current ? 'Présent' : this.formatDate(exp.endDate)}`;
+              doc.text(dateText, 170, yPosition, { align: 'right' });
+              
+              yPosition += 5;
+            }
+            
+            const splitDesc = doc.splitTextToSize(exp.description, 170);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            doc.text(splitDesc, 20, yPosition + 5);
+            
+            yPosition += 5 + (splitDesc.length * 5) + 5;
+          });
+        }
+        
+        // Formation
+        if (this.cvData.education.length > 0) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('FORMATION', 20, yPosition);
+          yPosition += 7;
+          
+          this.cvData.education.forEach(edu => {
+            doc.setFontSize(10);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            doc.setFont('helvetica', 'bold');
+            
+            if (this.selectedTemplate === 'modern' || this.selectedTemplate === 'creative') {
+              // Style moderne/créatif avec dates alignées à droite
+              const degreeText = `${edu.degree}`;
+              const institutionText = edu.institution;
+              const dateText = `${this.formatDate(edu.startDate)} - ${this.formatDate(edu.endDate)}`;
+              
+              doc.text(degreeText, 20, yPosition);
+              doc.setFont('helvetica', 'italic');
+              doc.text(institutionText, 20, yPosition + 5);
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(100, 100, 100);
+              doc.text(dateText, 170, yPosition, { align: 'right' });
+              
+              yPosition += 10;
+            } else {
+              // Style ATS standard
+              doc.text(`${edu.degree} - ${edu.institution}`, 20, yPosition);
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(100, 100, 100);
+              const dateText = `${this.formatDate(edu.startDate)} - ${this.formatDate(edu.endDate)}`;
+              doc.text(dateText, 170, yPosition, { align: 'right' });
+              
+              yPosition += 5;
+            }
+            
+            if (edu.description) {
+              doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+              const splitDesc = doc.splitTextToSize(edu.description, 170);
+              doc.text(splitDesc, 20, yPosition + 5);
+              yPosition += 5 + (splitDesc.length * 5) + 5;
+            } else {
+              yPosition += 5;
+            }
+          });
+        }
+        
+        // Compétences
+        if (this.cvData.skills.technical.length > 0 || this.cvData.skills.soft.length > 0) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('COMPÉTENCES', 20, yPosition);
+          yPosition += 7;
+          
+          if (this.cvData.skills.technical.length > 0) {
+            doc.setFontSize(10);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            
+            if (this.selectedTemplate === 'creative') {
+              // Style créatif avec des bulles
+              const skillsPerLine = 4;
+              const skills = this.cvData.skills.technical;
+              
+              for (let i = 0; i < skills.length; i += skillsPerLine) {
+                const lineSkills = skills.slice(i, i + skillsPerLine);
+                let xPos = 20;
+                
+                lineSkills.forEach(skill => {
+                  const skillWidth = doc.getStringUnitWidth(skill) * 4 + 4;
+                  doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+                  doc.roundedRect(xPos, yPosition, skillWidth, 6, 3, 3, 'FD');
+                  doc.setTextColor(255, 255, 255);
+                  doc.text(skill, xPos + 2, yPosition + 4);
+                  xPos += skillWidth + 4;
+                });
+                
+                yPosition += 8;
+              }
+            } else {
+              // Style standard
+              doc.setFont('helvetica', 'bold');
+              doc.text('Techniques:', 20, yPosition);
+              doc.setFont('helvetica', 'normal');
+              
+              const techSkillsText = this.cvData.skills.technical.join(', ');
+              doc.text(techSkillsText, 40, yPosition);
+              
+              yPosition += 5;
+            }
+          }
+          
+          if (this.cvData.skills.soft.length > 0) {
+            doc.setFontSize(10);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            
+            if (this.selectedTemplate === 'creative') {
+              // Style créatif avec des bulles
+              const skillsPerLine = 4;
+              const skills = this.cvData.skills.soft;
+              
+              for (let i = 0; i < skills.length; i += skillsPerLine) {
+                const lineSkills = skills.slice(i, i + skillsPerLine);
+                let xPos = 20;
+                
+                lineSkills.forEach(skill => {
+                  const skillWidth = doc.getStringUnitWidth(skill) * 4 + 4;
+                  doc.setFillColor(100, 100, 255); // Bleu pour soft skills
+                  doc.roundedRect(xPos, yPosition, skillWidth, 6, 3, 3, 'FD');
+                  doc.setTextColor(255, 255, 255);
+                  doc.text(skill, xPos + 2, yPosition + 4);
+                  xPos += skillWidth + 4;
+                });
+                
+                yPosition += 8;
+              }
+            } else {
+              // Style standard
+              doc.setFont('helvetica', 'bold');
+              doc.text('Professionnelles:', 20, yPosition);
+              doc.setFont('helvetica', 'normal');
+              
+              const softSkillsText = this.cvData.skills.soft.join(', ');
+              doc.text(softSkillsText, 50, yPosition);
+              
+              yPosition += 5;
+            }
+          }
+          
+          yPosition += 5;
+        }
+        
+        // Langues
+        if (this.cvData.languages.length > 0) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('LANGUES', 20, yPosition);
+          yPosition += 7;
+          
+          this.cvData.languages.forEach(lang => {
+            doc.setFontSize(10);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            
+            if (this.selectedTemplate === 'creative') {
+              // Style créatif avec barres de niveau
+              doc.text(lang.language, 20, yPosition + 4);
+              
+              // Dessiner les barres de niveau
+              const proficiencyLevel = this.getProficiencyLevel(lang.proficiency);
+              for (let i = 1; i <= 5; i++) {
+                const xPos = 50 + (i * 6);
+                if (i <= proficiencyLevel) {
+                  doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+                } else {
+                  doc.setFillColor(200, 200, 200);
+                }
+                doc.rect(xPos, yPosition, 5, 5, 'F');
+              }
+              
+              doc.text(lang.proficiency, 90, yPosition + 4);
+              yPosition += 8;
+            } else {
+              // Style standard
+              doc.text(`${lang.language}: ${lang.proficiency}`, 20, yPosition);
+              yPosition += 5;
+            }
+          });
+        }
+        
+        // Certifications
+        if (this.cvData.certifications.length > 0) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('CERTIFICATIONS', 20, yPosition);
+          yPosition += 7;
+          
+          this.cvData.certifications.forEach(cert => {
+            doc.setFontSize(10);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            doc.text(`${cert.name} - ${cert.issuer} (${cert.date})`, 20, yPosition);
+            yPosition += 5;
+          });
+        }
+        
+        // Projets
+        if (this.cvData.projects.length > 0) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('PROJETS PERSONNELS', 20, yPosition);
+          yPosition += 7;
+          
+          this.cvData.projects.forEach(project => {
+            doc.setFontSize(10);
+            doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+            doc.setFont('helvetica', 'bold');
+            doc.text(project.name, 20, yPosition);
+            doc.setFont('helvetica', 'normal');
+            
+            if (project.description) {
+              const splitDesc = doc.splitTextToSize(project.description, 170);
+              doc.text(splitDesc, 20, yPosition + 5);
+              yPosition += 5 + (splitDesc.length * 5) + 5;
+            } else {
+              yPosition += 5;
+            }
+          });
+        }
+        
+        // Centres d'intérêt
+        if (this.cvData.hobbies.length > 0) {
+          doc.setFontSize(12);
+          doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.text('CENTRES D\'INTÉRÊT', 20, yPosition);
+          yPosition += 7;
+          
+          doc.setFontSize(10);
+          doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+          
+          if (this.selectedTemplate === 'creative') {
+            // Style créatif avec des bulles
+            const hobbiesPerLine = 4;
+            const hobbies = this.cvData.hobbies;
+            
+            for (let i = 0; i < hobbies.length; i += hobbiesPerLine) {
+              const lineHobbies = hobbies.slice(i, i + hobbiesPerLine);
+              let xPos = 20;
+              
+              lineHobbies.forEach(hobby => {
+                const hobbyWidth = doc.getStringUnitWidth(hobby) * 4 + 4;
+                doc.setFillColor(0, 184, 148); // Vert pour hobbies
+                doc.roundedRect(xPos, yPosition, hobbyWidth, 6, 3, 3, 'FD');
+                doc.setTextColor(255, 255, 255);
+                doc.text(hobby, xPos + 2, yPosition + 4);
+                xPos += hobbyWidth + 4;
+              });
+              
+              yPosition += 8;
+            }
+          } else {
+            // Style standard
+            const hobbiesText = this.cvData.hobbies.join(', ');
+            doc.text(hobbiesText, 20, yPosition);
+          }
+        }
+        
+        doc.save(`${this.cvData.name.replace(' ', '_')}_CV.pdf`);
+      } catch (error) {
+        alert("Erreur lors de la génération du PDF: " + error.message);
+      }
+    },
+    resetForm() {
+      if (confirm('Voulez-vous vraiment réinitialiser tout le formulaire ?')) {
+        this.cvData = {
+          name: '',
+          title: '',
+          email: '',
+          phone: '',
+          address: '',
+          linkedin: '',
+          summary: '',
+          experience: [],
+          education: [],
+          skills: {
+            technical: [],
+            soft: []
+          },
+          languages: [],
+          certifications: [],
+          projects: [],
+          hobbies: []
+        };
+        this.technicalSkillsInput = '';
+        this.softSkillsInput = '';
+        this.hobbiesInput = '';
+        this.activeTab = 'personal';
+        this.showPreview = false;
+      }
+    },
+    toggleTheme() {
+      this.darkMode = !this.darkMode;
+      if (this.darkMode) {
+        document.documentElement.style.setProperty('--bg-color', '#1a1a1a');
+        document.documentElement.style.setProperty('--text-color', '#f0f0f0');
+        document.documentElement.style.setProperty('--card-bg', '#2d2d2d');
+        document.documentElement.style.setProperty('--medium-gray', '#444');
+      } else {
+        document.documentElement.style.setProperty('--bg-color', '#f9f9f9');
+        document.documentElement.style.setProperty('--text-color', '#333');
+        document.documentElement.style.setProperty('--card-bg', '#fff');
+        document.documentElement.style.setProperty('--medium-gray', '#e0e0e0');
+      }
+    }
+  }
+};
+</script>
+
+<style>
+:root {
+  --primary-color: #42b983;
+  --primary-dark: #36996c;
+  --secondary-color: #2c3e50;
+  --accent-color: #ff7e67;
+  --light-gray: #f5f5f5;
+  --medium-gray: #e0e0e0;
+  --dark-gray: #777;
+  --error-color: #e74c3c;
+  --bg-color: #f9f9f9;
+  --text-color: #333;
+  --card-bg: #fff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.6;
+  color: var(--text-color);
+  background-color: var(--bg-color);
+  font-size: 16px;
+}
+
+.cv-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background-color: var(--secondary-color);
+  color: white;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.app-nav h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.nav-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.nav-btn {
+  background-color: transparent;
+  border: 1px solid white;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-size: 0.9rem;
+}
+
+.nav-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.app-container {
+  display: flex;
+  flex: 1;
+  padding: 1rem;
+  gap: 1rem;
+  flex-direction: column;
+}
+
+.form-section {
+  flex: 1;
+  width: 100%;
+  background-color: var(--card-bg);
+  border-radius: 8px;
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+  padding: 1rem;
+  height: fit-content;
+}
+
+.form-tabs {
+  display: flex;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--medium-gray);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.form-tabs button {
+  padding: 0.5rem 0.8rem;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--dark-gray);
+  transition: all 0.3s;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+.form-tabs button.active-tab {
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+}
+
+.cv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-group label {
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.form-group input, 
+.form-group textarea,
+.form-group select {
+  padding: 0.7rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 6px;
+  font-size: 0.95rem;
+  transition: border 0.3s;
+  width: 100%;
+}
+
+.form-group input:focus, 
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(66, 185, 131, 0.2);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.skill-tag {
+  background-color: var(--primary-color);
+  color: white;
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.skill-tag.soft {
+  background-color: #6c5ce7;
+}
+
+.skill-tag.hobby {
+  background-color: #00b894;
+}
+
+.remove-tag {
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  margin-left: 0.3rem;
+}
+
+.language-item,
+.certification-item,
+.project-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.lang-select,
+.proficiency-select {
+  width: 100%;
+}
+
+.add-btn, .remove-btn {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.add-btn {
+  color: var(--primary-color);
+  border: 1px dashed var(--primary-color);
+  margin-top: 0.5rem;
+}
+
+.add-btn:hover {
+  background-color: rgba(66, 185, 131, 0.1);
+}
+
+.add-btn.small {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.remove-btn {
+  color: var(--error-color);
+  border: 1px dashed var(--error-color);
+}
+
+.remove-btn:hover {
+  background-color: rgba(231, 76, 60, 0.1);
+}
+
+.remove-btn.small {
+  padding: 0.3rem;
+  font-size: 0.8rem;
+}
+
+.experience-item,
+.education-item {
+  padding: 1rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 6px;
+  position: relative;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.checkbox-label input {
+  width: auto;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.submit-btn {
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  padding: 0.8rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  margin-left: auto;
+  width: 100%;
+}
+
+.submit-btn:hover {
+  background-color: var(--primary-dark);
+}
+
+.preview-section {
+  flex: 1;
+  width: 100%;
+}
+
+.preview-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.template-select {
+  padding: 0.5rem;
+  border-radius: 4px;
+  border: 1px solid var(--medium-gray);
+  width: 100%;
+}
+
+.pdf-btn {
+  background-color: var(--secondary-color);
+  color: white;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  width: 100%;
+}
+
+.pdf-btn:hover {
+  background-color: #1a2a3a;
+}
+
+.cv-preview {
+  background-color: var(--card-bg);
+  border-radius: 8px;
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+  padding: 1.5rem;
+  min-height: auto;
+  overflow-x: auto;
+}
+
+.cv-preview.dark-preview {
+  background-color: #2d2d2d;
+  color: #f0f0f0;
+}
+
+.ats-template {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.cv-header {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.cv-header h1 {
+  font-size: 1.5rem;
+  color: var(--secondary-color);
+  margin-bottom: 0.5rem;
+}
+
+.cv-header h2 {
+  font-size: 1.1rem;
+  color: var(--primary-color);
+  margin-bottom: 1rem;
+}
+
+.contact-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--dark-gray);
+}
+
+.cv-section {
+  margin-bottom: 1.5rem;
+}
+
+.cv-section h3 {
+  font-size: 1rem;
+  color: var(--secondary-color);
+  border-bottom: 2px solid var(--primary-color);
+  padding-bottom: 0.3rem;
+  margin-bottom: 0.8rem;
+  text-transform: uppercase;
+}
+
+.experience-item,
+.education-item {
+  margin-bottom: 1.2rem;
+}
+
+.exp-header,
+.edu-header {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.5rem;
+}
+
+.exp-date,
+.edu-date {
+  color: var(--dark-gray);
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
+
+.exp-description,
+.edu-description {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.skills-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.skill-item {
+  background-color: var(--light-gray);
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.skill-item.soft {
+  background-color: #e0e0ff;
+}
+
+.hobbies-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hobby-item {
+  background-color: #e0f5ee;
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+/* Styles modern template */
+.modern-template {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.modern-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.modern-header h1 {
+  font-size: 1.5rem;
+  color: var(--secondary-color);
+  margin-bottom: 0.3rem;
+}
+
+.modern-header h2 {
+  font-size: 1.1rem;
+  color: var(--primary-color);
+}
+
+.modern-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--dark-gray);
+}
+
+.modern-section {
+  margin-bottom: 1.5rem;
+}
+
+.modern-section h3 {
+  font-size: 1rem;
+  color: var(--secondary-color);
+  border-bottom: 1px solid var(--primary-color);
+  padding-bottom: 0.3rem;
+  margin-bottom: 0.8rem;
+}
+
+.modern-item {
+  margin-bottom: 1rem;
+}
+
+.modern-item-header {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.3rem;
+}
+
+.modern-item-date {
+  color: var(--dark-gray);
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}
+
+.modern-item-subheader {
+  font-style: italic;
+  color: var(--dark-gray);
+  margin-bottom: 0.5rem;
+}
+
+.modern-item-description {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.modern-skills {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.modern-skills li {
+  background-color: var(--light-gray);
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.modern-skills.soft li {
+  background-color: #e0e0ff;
+}
+
+.modern-languages {
+  list-style: none;
+}
+
+.modern-languages li {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.modern-hobbies {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.modern-hobbies li {
+  background-color: #e0f5ee;
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+/* Styles creative template */
+.creative-template {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.creative-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--primary-color);
+}
+
+.creative-name h1 {
+  font-size: 1.5rem;
+  color: var(--secondary-color);
+  margin-bottom: 0.3rem;
+}
+
+.creative-name h2 {
+  font-size: 1.1rem;
+  color: var(--primary-color);
+}
+
+.creative-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--dark-gray);
+}
+
+.creative-contact span {
+  margin-right: 0.5rem;
+}
+
+.creative-section {
+  margin-bottom: 1.5rem;
+}
+
+.creative-section h3 {
+  font-size: 1rem;
+  color: var(--secondary-color);
+  margin-bottom: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.creative-item {
+  margin-bottom: 1rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--primary-color);
+}
+
+.creative-item-header {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.5rem;
+}
+
+.creative-item-header strong {
+  font-weight: bold;
+}
+
+.creative-item-header em {
+  font-style: italic;
+  color: var(--dark-gray);
+}
+
+.creative-item-date {
+  color: var(--dark-gray);
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}
+
+.creative-item-description {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.creative-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.creative-skill {
+  background-color: var(--light-gray);
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.creative-skills.soft .creative-skill {
+  background-color: #e0e0ff;
+}
+
+.creative-languages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.creative-language {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.creative-proficiency {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.creative-proficiency div {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1px solid var(--primary-color);
+  border-radius: 50%;
+}
+
+.creative-proficiency .filled {
+  background-color: var(--primary-color);
+}
+
+.creative-hobbies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.creative-hobby {
+  background-color: #e0f5ee;
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+/* Styles pour le mode sombre */
+.dark-preview .cv-header h1,
+.dark-preview .cv-header h2,
+.dark-preview .cv-section h3,
+.dark-preview .modern-header h1,
+.dark-preview .modern-section h3,
+.dark-preview .creative-name h1,
+.dark-preview .creative-section h3 {
+  color: #f0f0f0;
+}
+
+.dark-preview .exp-date,
+.dark-preview .edu-date,
+.dark-preview .contact-info,
+.dark-preview .modern-contact,
+.dark-preview .modern-item-date,
+.dark-preview .modern-item-subheader,
+.dark-preview .creative-contact,
+.dark-preview .creative-item-date,
+.dark-preview .creative-item-header em {
+  color: #bbb;
+}
+
+.dark-preview .skill-item,
+.dark-preview .modern-skills li,
+.dark-preview .creative-skill {
+  background-color: #3a3a3a;
+  color: #f0f0f0;
+}
+
+.dark-preview .skill-item.soft,
+.dark-preview .modern-skills.soft li,
+.dark-preview .creative-skills.soft .creative-skill {
+  background-color: #4a3a7a;
+}
+
+.dark-preview .hobby-item,
+.dark-preview .modern-hobbies li,
+.dark-preview .creative-hobby {
+  background-color: #2a4a3a;
+  color: #f0f0f0;
+}
+
+@media (min-width: 768px) {
+  .app-nav {
+    padding: 1rem 2rem;
+    flex-wrap: nowrap;
+  }
+  
+  .app-container {
+    flex-direction: row;
+    padding: 2rem;
+  }
+  
+  .form-section {
+    max-width: 600px;
+    padding: 1.5rem;
+  }
+  
+  .form-row {
+    flex-direction: row;
+  }
+  
+  .form-row .form-group {
+    flex: 1;
+  }
+  
+  .language-item,
+  .certification-item {
+    flex-direction: row;
+    align-items: center;
+  }
+  
+  .lang-select {
+    flex: 2;
+  }
+  
+  .proficiency-select {
+    flex: 1.5;
+  }
+  
+  .submit-btn {
+    width: auto;
+  }
+  
+  .preview-section {
+    max-width: 700px;
+    position: sticky;
+    top: 1rem;
+  }
+  
+  .preview-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  
+  .template-select {
+    width: auto;
+  }
+  
+  .pdf-btn {
+    width: auto;
+  }
+  
+  .cv-preview {
+    min-height: 1000px;
+  }
+  
+  .cv-header h1 {
+    font-size: 1.8rem;
+  }
+  
+  .cv-header h2 {
+    font-size: 1.2rem;
+  }
+  
+  .contact-info {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  
+  .exp-header,
+  .edu-header {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  
+  .exp-date,
+  .edu-date {
+    margin-top: 0;
+  }
+  
+  .modern-header {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  
+  .modern-contact {
+    text-align: right;
+  }
+  
+  .modern-columns {
+    display: flex;
+    gap: 2rem;
+  }
+  
+  .modern-main {
+    flex: 2;
+  }
+  
+  .modern-sidebar {
+    flex: 1;
+  }
+  
+  .modern-item-header {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  
+  .modern-item-date {
+    margin-top: 0;
+  }
+  
+  .creative-header {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  
+  .creative-content {
+    display: flex;
+    gap: 2rem;
+  }
+  
+  .creative-main {
+    flex: 2;
+  }
+  
+  .creative-sidebar {
+    flex: 1;
+  }
+}
+</style>
