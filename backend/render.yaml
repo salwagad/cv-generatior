@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: cv-generator
+    plan: free
+    healthCheckPath: /health
+    env: node
+    buildCommand: npm install
+    startCommand: node index.js
+    # Spécifiez le dossier backend comme racine :
+    workingDirectory: /backend
