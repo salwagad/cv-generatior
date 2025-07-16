@@ -1,11 +1,23 @@
 const express = require('express');
 const path = require('path');
+const cors = require('cors');
+
 const app = express();
 
-// Servir les fichiers Vue.js (dist)
+// Middlewares
+app.use(cors());
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'dist')));
 
-// Pour toutes les routes, renvoyer index.html (SPA)
+// API Routes
+let cvs = [];
+app.post('/api/save-cv', (req, res) => {
+    const cvData = req.body;
+    cvs.push(cvData);
+    res.json({ message: 'CV enregistré !', cv: cvData });
+});
+
+// Pour toutes les autres routes, renvoyer index.html (SPA)
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });
