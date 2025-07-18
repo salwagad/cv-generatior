@@ -16,7 +16,7 @@
       </div>
     </nav>
 
-    <div class="app-container">
+    <main class="app-container">
       <!-- Formulaire -->
       <div class="form-section">
         <div class="form-tabs">
@@ -163,7 +163,8 @@
             
             <div class="form-group">
               <label>{{ currentTranslations.technicalSkills }}</label>
-              <input v-model="technicalSkillsInput" :placeholder="currentTranslations.techSkillsPlaceholder" />
+              <input v-model="technicalSkillsInput" @keyup.enter="addTechnicalSkill" 
+                :placeholder="currentTranslations.techSkillsPlaceholder" />
               <div class="tags-container">
                 <span v-for="(skill, index) in cvData.skills.technical" :key="'tech-'+index" class="skill-tag">
                   {{ skill }}
@@ -232,7 +233,8 @@
 
             <div class="form-group">
               <label for="hobbies">{{ currentTranslations.hobbies }}</label>
-              <input id="hobbies" v-model="hobbiesInput" :placeholder="currentTranslations.hobbiesPlaceholder" />
+              <input id="hobbies" v-model="hobbiesInput" @keyup.enter="addHobby" 
+                :placeholder="currentTranslations.hobbiesPlaceholder" />
               <div class="tags-container">
                 <span v-for="(hobby, index) in cvData.hobbies" :key="'hobby-'+index" class="skill-tag hobby">
                   {{ hobby }}
@@ -264,7 +266,7 @@
           </div>
         </div>
 
-        <div class="cv-preview" :class="{ 'dark-preview': darkMode }">
+        <article class="cv-preview" :class="{ 'dark-preview': darkMode }">
           <!-- Format ATS -->
           <div v-if="selectedTemplate === 'ats'" class="ats-template">
             <header class="cv-header">
@@ -553,9 +555,9 @@
               </div>
             </div>
           </div>
-        </div>
+        </article>
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
@@ -837,7 +839,7 @@ export default {
   },
   computed: {
     currentTranslations() {
-      return this.translations[this.selectedLanguage];
+      return this.translations[this.selectedLanguage] || this.translations['fr'];
     }
   },
   watch: {
@@ -859,6 +861,10 @@ export default {
   },
   created() {
     this.selectedLanguage = 'fr'; // Set default language to French
+    // Initialize with one empty experience and education
+    this.addExperience();
+    this.addEducation();
+    this.addLanguage();
   },
   methods: {
     changeLanguage() {
@@ -911,7 +917,11 @@ export default {
       });
     },
     removeExperience(index) {
-      this.cvData.experience.splice(index, 1);
+      if (this.cvData.experience.length > 1) {
+        this.cvData.experience.splice(index, 1);
+      } else {
+        alert(this.currentTranslations.atLeastOneExperience || "Vous devez avoir au moins une expérience");
+      }
     },
     toggleCurrentJob(index) {
       if (this.cvData.experience[index].current) {
@@ -928,7 +938,11 @@ export default {
       });
     },
     removeEducation(index) {
-      this.cvData.education.splice(index, 1);
+      if (this.cvData.education.length > 1) {
+        this.cvData.education.splice(index, 1);
+      } else {
+        alert(this.currentTranslations.atLeastOneEducation || "Vous devez avoir au moins une formation");
+      }
     },
     addLanguage() {
       this.cvData.languages.push({
@@ -937,7 +951,11 @@ export default {
       });
     },
     removeLanguage(index) {
-      this.cvData.languages.splice(index, 1);
+      if (this.cvData.languages.length > 1) {
+        this.cvData.languages.splice(index, 1);
+      } else {
+        alert(this.currentTranslations.atLeastOneLanguage || "Vous devez avoir au moins une langue");
+      }
     },
     addCertification() {
       this.cvData.certifications.push({
@@ -1071,6 +1089,11 @@ export default {
         this.hobbiesInput = '';
         this.activeTab = 'personal';
         this.showPreview = false;
+        
+        // Re-add minimum required fields
+        this.addExperience();
+        this.addEducation();
+        this.addLanguage();
       }
     },
     toggleTheme() {
